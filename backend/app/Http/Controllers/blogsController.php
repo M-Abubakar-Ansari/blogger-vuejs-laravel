@@ -94,7 +94,7 @@ class blogsController extends Controller
                     'message' => 'Blog not found or not owned by author',
                 ], 404);
             }
-
+            \Log::info('Publish catagory:', [$request->catagory]);
             $blog->update([
                 'blog_text'   => $request->blog_text,
                 'catagory'    => $request->catagory,

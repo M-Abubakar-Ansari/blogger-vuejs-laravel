@@ -37,6 +37,7 @@ async function performSearch() {
   try {
     const response = await axios.get(`${BACKEND}/api/search/${query.value.replace(/ /g, '<.>')}`);
     results.value = response.data.results;
+    console.log(response.data.results) //
   } catch (e) {
     console.error(e);
     error.value = 'Failed to fetch results.';

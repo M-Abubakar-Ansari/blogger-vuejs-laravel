@@ -125,6 +125,7 @@ async function publish() {
         catagory: catagory.value
       }
     );
+    console.log(catagory.value)
     pshow.value = false
     box.show_message(`Post published successfully!`, { color: 'success', position: 'bottom' });
   } catch (error) {

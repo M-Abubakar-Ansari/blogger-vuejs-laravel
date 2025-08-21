@@ -19,13 +19,13 @@ const error = ref('');
 
 async function fetchBlog() {
   if (!props.title) return;
-
   loading.value = true;
   error.value = '';
   
   try {
     const response = await axios.get(`${BACKEND}/api/blog/${encodeURIComponent(props.title)}`);
     blog.value = response.data.blog;
+    console.log(response.data)
   } catch (e) {
     console.error(e);
     error.value = 'Failed to fetch blog.';
