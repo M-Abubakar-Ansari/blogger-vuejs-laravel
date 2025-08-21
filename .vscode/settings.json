@@ -1,0 +1,5 @@
+{
+    "editor.cursorBlinking": "blink",
+    "editor.cursorWidth": 5,
+    "editor.cursorSmoothCaretAnimation": "explicit"
+}
