@@ -2,7 +2,7 @@
 import { ref, watch, onMounted } from 'vue';
 import axios from 'axios';
 import { useAuthStore } from '@/store/accounts';
-
+import Button from '@/Widgets/Button.vue';
 const props = defineProps({
   title: {
     type: String,
@@ -12,10 +12,12 @@ const props = defineProps({
 
 const store = useAuthStore();
 const BACKEND = store.BACKEND;
-
+const like = ref(0)
 const blog = ref(null);
 const loading = ref(true);
 const error = ref('');
+const blogTitle = Array.isArray(props.title) ? props.title[0] : props.title;
+const auth = localStorage.getItem('auth')
 
 async function fetchBlog() {
   if (!props.title) return;
@@ -26,7 +28,6 @@ async function fetchBlog() {
     const response = await axios.get(`${BACKEND}/api/blog/${encodeURIComponent(props.title)}`);
     blog.value = response.data.blog;
     if (response.status===200){
-      const blogTitle = Array.isArray(props.title) ? props.title[0] : props.title;
       await axios.post(`${BACKEND}/api/update_views`,
         {
           name: localStorage.getItem('username'),
@@ -41,7 +42,19 @@ async function fetchBlog() {
     loading.value = false;
   }
 }
-
+async function likeit() {
+  try {
+    const response = await axios.post(`${BACKEND}/api/update_likes`, 
+      {
+        name: localStorage.getItem('username'),
+        blog: blogTitle
+      }
+    )
+    like.value = response.data.likes
+  } catch (error) {
+    console.log(error)
+  }
+}
 // Fetch blog on mount and whenever title changes
 onMounted(fetchBlog);
 watch(() => props.title, fetchBlog);
@@ -53,8 +66,11 @@ watch(() => props.title, fetchBlog);
     <div v-else-if="error" class="text-red-600">{{ error }}</div>
     <div v-else-if="blog" class="preview max-w-3xl w-full bg-white shadow-lg rounded-lg overflow-hidden">
       <div class="bg-amber-600 px-6 py-4">
-        <h1 class="text-white text-2xl font-bold">{{ blog.title.replace(/<\.>/g, ' ') || "Untitled Article" }}</h1>
-        <p class="text-gray-200 text-sm mt-1">Author: {{ blog.author }} | Category: {{ blog.catagory || 'N/A' }}</p>
+      <div>
+          <h1 class="text-white text-2xl font-bold">{{ blog.title.replace(/<\.>/g, ' ') || "Untitled Article" }}</h1>
+          <p class="text-gray-200 text-sm mt-1">Author: {{ blog.author }} | Category: {{ blog.catagory || 'N/A' }}</p>
+      </div>
+      <Button @click="likeit" :disabled="!auth" btn="p">❤️: {{ like }}</Button>
       </div>
       <div v-html="blog.blog_text" class="preview-content px-8 py-6 text-gray-800 leading-relaxed"></div>
     </div>

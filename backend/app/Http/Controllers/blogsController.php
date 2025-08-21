@@ -151,6 +151,29 @@ class blogsController extends Controller
             ], 404);
         }
     }
+    public function get_author_blogs($author)
+    {
+        try {
+            $author = trim($author);
+            $blogs = BlogsModel::where('author', $author)->get();
+            if ($blogs->isEmpty()) {
+                return response()->json([
+                    'blogs' => [],
+                    'message' => 'No blogs found for this author'
+                ], 404);
+            }
+            return response()->json([
+                'blogs' => $blogs,
+                'count' => $blogs->count(),
+                'message' => 'Blogs retrieved successfully'
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Something went wrong',
+                'error'   => $e->getMessage(),
+            ], 500);
+        }
+    }
     public function update_views(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -187,6 +210,57 @@ class blogsController extends Controller
             }
 
             return response()->json(['message' => 'View recorded successfully'], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Something went wrong',
+                'error'   => $e->getMessage(),
+            ], 500);
+        }
+    }
+    public function update_likes(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string',
+            'blog' => 'required|string'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => $validator->errors(),
+            ], 422);
+        }
+
+        $uid = AccountModel::where('name', $request->name)->value('id');
+        $bid = BlogsModel::where('title', $request->blog)->value('id');
+
+        if (!$uid || !$bid) {
+                return response()->json(['message' => 'Guest like ignored'], 200);
+        }
+
+        try {
+            $alreadyViewed = DB::table('blog_likes')
+                ->where('user_id', $uid)
+                ->where('blog_id', $bid)
+                ->exists();
+
+            if (!$alreadyViewed) {
+                DB::table('blog_likes')->insert([
+                    'user_id' => $uid,
+                    'blog_id' => $bid,
+                ]);
+                BlogsModel::where('id', $bid)->increment('likes');
+            } else {
+                DB::table('blog_likes')
+                    ->where('user_id', $uid)
+                    ->where('blog_id', $bid)
+                    ->delete();
+
+                BlogsModel::where('id', $bid)->decrement('likes');
+            }
+            $newLikes = BlogsModel::where('id', $bid)->value('likes');
+            return response()->json(['message' => 'Like recorded successfully',
+                                    'likes' => $newLikes], 200);
 
         } catch (\Exception $e) {
             return response()->json([
