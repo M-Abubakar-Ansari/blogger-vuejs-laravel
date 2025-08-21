@@ -25,7 +25,15 @@ async function fetchBlog() {
   try {
     const response = await axios.get(`${BACKEND}/api/blog/${encodeURIComponent(props.title)}`);
     blog.value = response.data.blog;
-    console.log(response.data)
+    if (response.status===200){
+      const blogTitle = Array.isArray(props.title) ? props.title[0] : props.title;
+      await axios.post(`${BACKEND}/api/update_views`,
+        {
+          name: localStorage.getItem('username'),
+          blog: blogTitle
+        }
+      )
+    }
   } catch (e) {
     console.error(e);
     error.value = 'Failed to fetch blog.';
@@ -45,7 +53,7 @@ watch(() => props.title, fetchBlog);
     <div v-else-if="error" class="text-red-600">{{ error }}</div>
     <div v-else-if="blog" class="preview max-w-3xl w-full bg-white shadow-lg rounded-lg overflow-hidden">
       <div class="bg-amber-600 px-6 py-4">
-        <h1 class="text-white text-2xl font-bold">{{ blog.title || "Untitled Article" }}</h1>
+        <h1 class="text-white text-2xl font-bold">{{ blog.title.replace(/<\.>/g, ' ') || "Untitled Article" }}</h1>
         <p class="text-gray-200 text-sm mt-1">Author: {{ blog.author }} | Category: {{ blog.catagory || 'N/A' }}</p>
       </div>
       <div v-html="blog.blog_text" class="preview-content px-8 py-6 text-gray-800 leading-relaxed"></div>

@@ -15,3 +15,4 @@ Route::post('/publish', [blogsController::class, 'publish']);
 Route::get('/search/{query}', [blogsController::class, 'search']);
 Route::get('/search/', [blogsController::class, 'search']);
 Route::get('/blog/{title}', [blogsController::class, 'get_blog']);
+Route::post('/update_views', [blogsController::class, 'update_views']);

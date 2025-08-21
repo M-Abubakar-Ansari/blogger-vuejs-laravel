@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\BlogsModel;
+use App\Models\AccountModel;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\DB;
 
 class blogsController extends Controller
 {
@@ -94,7 +96,6 @@ class blogsController extends Controller
                     'message' => 'Blog not found or not owned by author',
                 ], 404);
             }
-            \Log::info('Publish catagory:', [$request->catagory]);
             $blog->update([
                 'blog_text'   => $request->blog_text,
                 'catagory'    => $request->catagory,
@@ -148,6 +149,50 @@ class blogsController extends Controller
                 'blog' => null,
                 'message' => 'Blog not found'
             ], 404);
+        }
+    }
+    public function update_views(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string',
+            'blog' => 'required|string'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => $validator->errors(),
+            ], 422);
+        }
+
+        $uid = AccountModel::where('name', $request->name)->value('id');
+        $bid = BlogsModel::where('title', $request->blog)->value('id');
+
+        if (!$uid || !$bid) {
+                return response()->json(['message' => 'Guest view ignored'], 200);
+        }
+
+        try {
+            $alreadyViewed = DB::table('blog_views')
+                ->where('user_id', $uid)
+                ->where('blog_id', $bid)
+                ->exists();
+
+            if (!$alreadyViewed) {
+                DB::table('blog_views')->insert([
+                    'user_id' => $uid,
+                    'blog_id' => $bid,
+                ]);
+
+                BlogsModel::where('id', $bid)->increment('readings');
+            }
+
+            return response()->json(['message' => 'View recorded successfully'], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Something went wrong',
+                'error'   => $e->getMessage(),
+            ], 500);
         }
     }
 }

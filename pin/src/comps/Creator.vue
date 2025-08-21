@@ -94,6 +94,11 @@ async function publish() {
     pshow.value = false
     return;
   }
+  if(title.value.includes('<.>')){
+    box.show_message(`Title should not contain '<.>'`, { color: 'warning', position: 'bottom' });
+    pshow.value = false
+    return;
+  }
   if (prev_title.value && title.value !== prev_title.value) {
       box.show_message(
         `Can't rename '${prev_title.value}' to '${title.value}' in this session.`,
