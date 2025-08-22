@@ -2,6 +2,8 @@
 import { ref, onMounted } from 'vue';
 import { useAuthStore } from '@/store/accounts';
 import axios from 'axios';
+import Button from '@/Widgets/Button.vue';
+import Alert from '@/Widgets/Alert.vue';
 
 const store = useAuthStore();
 const BACKEND = store.BACKEND;
@@ -10,6 +12,7 @@ const query = ref('');
 const results = ref([]);
 const loading = ref(false);
 const error = ref('');
+const alert_box = ref(null)
 
 async function fetchPopularBlogs() {
   loading.value = true;
@@ -77,7 +80,10 @@ onMounted(() => {
 
     <div v-if="results.length" class="space-y-4">
       <div v-for="blog in results" :key="blog.id" class="p-4 border rounded shadow-sm hover:shadow-md transition">
-        <a :href="'/blog/'+blog.title"><h2 class="text-xl font-bold">{{ blog.title.replace(/<\.>/g, ' ')}}</h2></a>
+        <div class="w-full justify-between flex flex-row">
+          <a :href="'/blog/'+blog.title"><h2 class="text-xl font-bold">{{ blog.title.replace(/<\.>/g, ' ')}}</h2></a>
+          <Button @click="store.addToFavourite(blog.title)">Add to favs</Button>
+        </div>
         <p class="text-gray-700 text-sm">Author: {{ blog.author }} | Category: {{ blog.catagory || 'N/A' }}</p>
         <p class="mt-2 text-gray-800">{{ blog.description }}</p>
         <p class="mt-1 text-gray-500 text-sm">Likes: {{ blog.likes }} | Readings: {{ blog.readings }}</p>

@@ -8,12 +8,12 @@ const tab = ref(0);
 const store = useAuthStore();
 const BACKEND = store.BACKEND;
 
-const user = localStorage.getItem("username") || "Unknown";
-const author = localStorage.getItem("pname") || "Unknown";
+const user = localStorage.getItem("username") || null;
+const author = localStorage.getItem("pname") || null;
 
 const blogs = ref([]);
 const loading = ref(true);
-
+const a = ref("")
 // Fetch user's blogs
 async function fetchBlogs() {
   loading.value = true;
@@ -25,6 +25,15 @@ async function fetchBlogs() {
   } finally {
     loading.value = false;
     renderChart();
+  }
+}
+
+async function fetchFavs() {
+  try {
+    const response = await axios.get(`${BACKEND}/api/favs/${encodeURIComponent(user)}`)
+    store.favs = response.data.favs
+  } catch (error) {
+    //
   }
 }
 
@@ -87,8 +96,11 @@ function renderChart() {
     responsive: true,
   });
 }
-
-onMounted(fetchBlogs);
+async function onmount() {
+  await fetchFavs()
+  await fetchBlogs()
+}
+onMounted(onmount);
 watch(blogs, renderChart);
 </script>
 
@@ -103,6 +115,7 @@ watch(blogs, renderChart);
       >
         <option :value="0">Dashboard</option>
         <option :value="1">Blogs</option>
+        <option :value="2">Favourites</option>
       </select>
       <span class="text-amber-700 font-semibold font-serif">
         {{ author }} (@{{ user }})
@@ -111,7 +124,6 @@ watch(blogs, renderChart);
   </div>
 
   <section class="min-h-screen bg-gray-50 py-6 px-4">
-    <!-- Dashboard Tab -->
     <div v-show="tab === 0" class="max-w-6xl mx-auto space-y-6">
       <div class="grid md:grid-cols-3 gap-6">
         <div class="bg-amber-100 rounded-xl shadow p-6 text-center hover:scale-105 transition">
@@ -139,6 +151,22 @@ watch(blogs, renderChart);
     <div v-show="tab === 1" class="max-w-6xl mx-auto grid md:grid-cols-2 gap-6">
       <div
         v-for="blog in blogs"
+        :key="blog.id"
+        class="bg-amber-100 rounded-xl shadow p-4 hover:scale-105 transition"
+      >
+        <a :href="'/blog/' + blog.title">
+          <h3 class="text-xl font-bold mb-2">{{ blog.title.replace(/<\.>/g, " ") }}</h3>
+          <p class="text-gray-600 mb-2">{{ blog.description || "No description" }}</p>
+          <div class="flex gap-4 text-sm text-gray-700">
+            <span>👁 {{ blog.readings }}</span>
+            <span>❤️ {{ blog.likes }}</span>
+          </div>
+        </a>
+      </div>
+    </div>
+    <div v-show="tab === 2" class="max-w-6xl mx-auto grid md:grid-cols-2 gap-6">
+      <div
+        v-for="blog in store.favs"
         :key="blog.id"
         class="bg-amber-100 rounded-xl shadow p-4 hover:scale-105 transition"
       >
